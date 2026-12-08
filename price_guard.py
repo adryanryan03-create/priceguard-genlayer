@@ -60,9 +60,13 @@ class PriceGuard(gl.Contract):
          re-renders both sources and re-reads the prices; the
          extraction is accepted under the comparative equivalence
          principle only when both sides agree on which prices
-         were found and the prices match within 1% (the pages
-         update live, so cent-exact agreement is impossible) and
-         imply the same band verdict.
+         were found, the prices match within 1% (the pages
+         update live, so cent-exact agreement is impossible), and
+         both readings imply the same verdict against the
+         contract's configured deviation band — the very band
+         the deterministic core below tests against, so two
+         readings on opposite sides of the band are never
+         equivalent.
       2. DETERMINISTIC NUMERIC CORE. The contract — not the LLM —
          converts the agreed price strings to integer USD cents
          and computes deviation_bps = |poly - ref| * 10000 / ref
@@ -260,6 +264,7 @@ prefix or suffix, perfectly parsable by a JSON parser.
             parsed = json.loads(result)
             return json.dumps(parsed, sort_keys=True)
 
+        tol_bps = int(self.tolerance_bps)
         extracted = json.loads(
             gl.eq_principle.prompt_comparative(
                 run_extraction,
@@ -273,11 +278,17 @@ prefix or suffix, perfectly parsable by a JSON parser.
                     "relative difference (the pages update live, "
                     "so exact equality is not expected), and the "
                     "price pair implies the same verdict against "
-                    "a 500 bps (5%) deviation band. Small numeric "
-                    "differences from live price movement are "
-                    "acceptable; a different found/not-found "
-                    "outcome or a price disagreement above 1% is "
-                    "not."
+                    f"this contract's configured deviation band "
+                    f"of {tol_bps} bps — the same band the "
+                    "contract's deterministic verdict uses. If "
+                    f"one reading's implied deviation is at or "
+                    f"below {tol_bps} bps and the other's is "
+                    "above it, the two readings are NOT "
+                    "equivalent, even if the prices agree within "
+                    "1%. Small numeric differences from live price "
+                    "movement are acceptable; a different "
+                    "found/not-found outcome or a price "
+                    "disagreement above 1% is not."
                 ),
             )
         )

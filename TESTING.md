@@ -1,4 +1,45 @@
-# Testing — on-chain verification (StudioNet, 2026-12-07)
+# Testing — on-chain verification (StudioNet)
+
+## Redeployment after steward fix (2026-12-09)
+
+Contract: `0xABbd7ACd0677229E240E246633f8652dFf64c86F`
+Deploy tx: `0x1f1529fb1775b9047c43d980034db56f2f0653bc47fb7cb27c5d36cb605adb0f` (FINALIZED)
+Constructor: tolerance 500 bps, challenge window 172800 s (48 h).
+Deployer/submitter: `0x14EfCb4206fd242495935B3ebE40A41DEfb33cf6`.
+
+This deployment carries the steward-requested fix: the layer-1
+equivalence principle now interpolates the contract's configured
+`tolerance_bps` instead of a hardcoded 500 bps, and states explicitly
+that two readings whose implied deviations straddle the band are NOT
+equivalent. The seeds below were re-run on the new contract with the
+same procedure as the original deployment (fresh
+`genlayer estimate-fees --json` preset per send, polled to FINALIZED,
+read back on-chain).
+
+### Seeded checks (all PENDING, challenge windows open)
+
+| # | Asset | Polyester | Kraken ref | Deviation | Verdict | attest tx |
+|---|-------|-----------|------------|-----------|---------|-----------|
+| 0 | BTC/USDT | $47,623.64 | $47,572.70 | 10 bps | INSIDE_BAND | `0x8932dfeceaea886883bf3c48e8bc9db102c0fd96c0d8569424f89cdfa1894320` |
+| 1 | ETH/USDT | $1,438.73 | $1,436.93 | 12 bps | INSIDE_BAND | `0x18ba4305ce8cf4755180bfda702c5baa89bef705bcc198c35a9dfc9d89f08efc` |
+| 2 | SOL/USDT | $60.87 | $60.81 | 9 bps | INSIDE_BAND | `0xcfa873f8c99ff4fda7350ef5026c4f0835aceaf5922425cb4411dc5e111863b9` |
+
+### Challenge path (exercised live)
+
+Check #2 (SOL) was challenged with the counter-source
+`https://www.binance.com/en/price/solana`
+(tx `0x5ad4ca4993317c17654ed2fa966a5770e50db3862e4d893c634e061caf8a9232`,
+FINALIZED). The consensus ruling was **FAILED** — the counter-source
+provided no market price that would overturn the recorded check — so
+the check stands: `get_check_challenges(2)` returns 1 entry with
+result FAILED, and check #2 has `challenge_count = 1`, still PENDING.
+`get_check_count()` → 3 and `get_tolerance_bps()` → 500 were read back
+after seeding. Finalize remains time-gated by the 48 h window
+(check #0 deadline: unix 1796928312, 2026-12-11).
+
+---
+
+## Original deployment (2026-12-07)
 
 Contract: `0x155bb4CEd4F067fc104ee71B82c314612cC6D704`
 Deploy tx: `0x6646e15016b03951c80427f562032e7c5c2cde88ac7d735628af66aeb5e54f09` (FINALIZED)

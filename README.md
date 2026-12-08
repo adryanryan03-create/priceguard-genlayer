@@ -9,11 +9,22 @@ checks can be disputed by anyone for 48 hours and then finalized.
 
 ## Live deployment
 
-- **Contract:** `0x155bb4CEd4F067fc104ee71B82c314612cC6D704` (GenLayer StudioNet)
-- **Explorer:** https://explorer-studio.genlayer.com/address/0x155bb4CEd4F067fc104ee71B82c314612cC6D704
-- **Deploy tx:** `0x6646e15016b03951c80427f562032e7c5c2cde88ac7d735628af66aeb5e54f09` (FINALIZED)
+- **Contract:** `0xABbd7ACd0677229E240E246633f8652dFf64c86F` (GenLayer StudioNet)
+- **Explorer:** https://explorer-studio.genlayer.com/address/0xABbd7ACd0677229E240E246633f8652dFf64c86F
+- **Deploy tx:** `0x1f1529fb1775b9047c43d980034db56f2f0653bc47fb7cb27c5d36cb605adb0f` (FINALIZED)
 - **App (PriceGuard Studio):** https://adryanryan03-create.github.io/priceguard-studio/
 - **Constructor:** tolerance 500 bps (5% band), challenge window 172800 s (48 h)
+
+> **Redeploy note (2026-12-09, steward fix).** This deployment replaces
+> the original 2026-12-07 contract
+> (`0x155bb4CEd4F067fc104ee71B82c314612cC6D704`). A Portal steward
+> pointed out that the price-extraction equivalence principle hardcoded
+> a 500 bps band while the constructor accepts a configurable
+> tolerance. The principle now interpolates the contract's configured
+> `tolerance_bps` — the same band the deterministic verdict uses — and
+> explicitly rejects readings whose implied deviations straddle the
+> band. No other logic changed; the seeds were re-run on the new
+> contract (see TESTING.md).
 
 ## Why it exists
 
@@ -33,7 +44,10 @@ record — the two prices, the exact deviation, and a challenge log.
    the **comparative equivalence principle** only when both sides agree on
    which prices were found, the prices match within 1% (the pages update
    live, so cent-exact agreement is impossible), and they imply the same
-   band verdict.
+   verdict against the contract's **configured deviation band** — the
+   equivalence principle interpolates the stored `tolerance_bps` (default
+   500 bps), the very band the deterministic core below tests against, so
+   two readings on opposite sides of the band are never equivalent.
 2. **Deterministic numeric core.** The contract — not the LLM — converts
    the agreed price strings to integer USD cents and computes
    `deviation_bps = |poly − ref| × 10000 / ref` in pure integer
